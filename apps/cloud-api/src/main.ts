@@ -18,6 +18,8 @@ import {
 } from './lib/s3.js';
 import rateLimitPlugin from './plugins/rateLimit.js';
 import { registerAdminEmployeeRoutes } from './routes/admin/employees.js';
+import { registerAdminMenuRoutes } from './routes/admin/menu.js';
+
 // Cloud API is internet-facing and not real-time.
 // It will store canonical copies for reporting/audit.
 // Local-node remains the source of truth on LAN and for live operations.
@@ -2571,15 +2573,19 @@ app.post('/admin/rooms', { config: { rateLimit: { max: 20, timeWindow: '1 minute
 app.patch('/admin/rooms/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, updateRoomHandler);
 app.delete('/admin/rooms/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, deleteRoomHandler);
 
-app.get('/admin/menu/categories', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, listMenuCategoriesHandler);
-app.post('/admin/menu/categories', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, createMenuCategoryHandler);
-app.patch('/admin/menu/categories/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, updateMenuCategoryHandler);
-app.delete('/admin/menu/categories/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, deleteMenuCategoryHandler);
+registerAdminMenuRoutes(app, {
+  listMenuCategoriesHandler,
+  createMenuCategoryHandler,
+  updateMenuCategoryHandler,
+  deleteMenuCategoryHandler,
 
-app.get('/admin/menu/items', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, listMenuItemsHandler);
-app.post('/admin/menu/items', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, createMenuItemHandler);
-app.patch('/admin/menu/items/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, updateMenuItemHandler);
-app.delete('/admin/menu/items/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, deleteMenuItemHandler);
+  listMenuItemsHandler,
+  createMenuItemHandler,
+  updateMenuItemHandler,
+  deleteMenuItemHandler,
+
+  uploadMenuImageHandler,
+});
 
 registerAdminEmployeeRoutes(app, {
   listEmployeeCategoriesHandler,
@@ -2591,7 +2597,6 @@ registerAdminEmployeeRoutes(app, {
   deleteEmployeeHandler,
 });
 
-app.post('/admin/uploads', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, uploadMenuImageHandler);
 
 app.post('/admin/orders/create', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
   if (!(await requireAdmin(request, reply))) return;
