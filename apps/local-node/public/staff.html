@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Panel</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    #quick { margin-bottom: 12px; padding: 8px; background: #f5f5f5; }
+    #login, #orders { border: 1px solid #ccc; padding: 12px; margin-bottom: 12px; }
+    .order { border: 1px solid #ddd; padding: 8px; margin: 6px 0; }
+    button { margin: 4px; }
+    .status { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="quick">
+    <strong>Quick links:</strong>
+    <a href="/admin" target="_blank">Admin panel</a> |
+    <a href="/test" target="_blank">Test page</a>
+  </div>
+
+  <div id="login">
+    <h2>Staff Login</h2>
+    <label>Staff ID: <input id="staffId" value="S1" /></label><br />
+    <label>PIN: <input id="staffPin" value="1111" /></label><br />
+    <button id="loginBtn">Login</button>
+    <div id="loginMsg"></div>
+  </div>
+
+  <div id="orders" style="display:none;">
+    <h2>Orders</h2>
+    <div id="ordersList"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const staffSocket = io('/staff');
+    const staffIdInput = document.getElementById('staffId');
+    const staffPinInput = document.getElementById('staffPin');
+    const loginBtn = document.getElementById('loginBtn');
+    const loginMsg = document.getElementById('loginMsg');
+    const ordersSection = document.getElementById('orders');
+    const ordersList = document.getElementById('ordersList');
+
+    const orders = new Map();
+    let loggedIn = false;
+
+    const renderOrders = () => {
+      ordersList.innerHTML = '';
+      Array.from(orders.values())
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        .forEach((order) => {
+          const div = document.createElement('div');
+          div.className = 'order';
+          div.innerHTML = `
+            <div><strong>Order:</strong> ${order.orderId}</div>
+            <div><strong>Table:</strong> ${order.tableId}</div>
+            <div><strong>Status:</strong> <span class="status">${order.status}</span></div>
+            <div><strong>Items:</strong> ${order.items.map((i) => `${i.name} x${i.qty}`).join(', ')}</div>
+            <div><small>${order.createdAt}</small></div>
+          `;
+          if (order.status === 'new') {
+            const btn = document.createElement('button');
+            btn.textContent = 'Accept';
+            btn.onclick = () => staffSocket.emit('order:accept', { orderId: order.orderId });
+            div.appendChild(btn);
+          } else if (order.status === 'accepted') {
+            const btn = document.createElement('button');
+            btn.textContent = 'Complete';
+            btn.onclick = () => staffSocket.emit('order:complete', { orderId: order.orderId });
+            div.appendChild(btn);
+          }
+          ordersList.appendChild(div);
+        });
+    };
+
+    const loadInitial = async () => {
+      const res = await fetch('/debug/online');
+      if (!res.ok) return;
+      const data = await res.json();
+      (data.orders || []).forEach((o) => orders.set(o.orderId, o));
+      renderOrders();
+    };
+
+    staffSocket.on('connect', () => {
+      loginMsg.textContent = 'Connected. Please login.';
+    });
+
+    staffSocket.on('staff:joined', (payload) => {
+      loggedIn = true;
+      loginMsg.textContent = `Logged in as ${payload.staffId} (${payload.role})`;
+      ordersSection.style.display = 'block';
+      loadInitial();
+    });
+
+    staffSocket.on('auth:error', (payload) => {
+      loginMsg.textContent = `Auth error: ${payload.reason}`;
+    });
+
+    staffSocket.on('order:new', (order) => {
+      orders.set(order.orderId, order);
+      renderOrders();
+    });
+
+    staffSocket.on('order:updated', (order) => {
+      orders.set(order.orderId, order);
+      renderOrders();
+    });
+
+    loginBtn.onclick = () => {
+      const staffId = staffIdInput.value.trim();
+      const pin = staffPinInput.value.trim();
+      if (!staffId || !pin) {
+        loginMsg.textContent = 'Staff ID and PIN required';
+        return;
+      }
+      staffSocket.emit('staff:join', { staffId, pin });
+    };
+  </script>
+</body>
+</html>

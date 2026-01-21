@@ -1,0 +1,38 @@
+#! cloud-api-deployment.yaml
+# Generated code, do not edit
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: cloud-api
+    namespace: choyxona-platform
+    labels:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: cloud-api
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            com.docker.compose.project: choyxona_platform
+            com.docker.compose.service: cloud-api
+    strategy:
+        type: Recreate
+    template:
+        metadata:
+            labels:
+                com.docker.compose.project: choyxona_platform
+                com.docker.compose.service: cloud-api
+                com.docker.compose.network.default: "true"
+        spec:
+            restartPolicy: unless-stopped
+            containers:
+                - name: cloud-api
+                  image: choyxona_platform-cloud-api
+                  imagePullPolicy: IfNotPresent
+                  env:
+                    - name: CLOUD_JWT_SECRET
+                      value: "cloud-secret"
+                    - name: DATABASE_URL
+                      value: "postgresql://postgres:postgres@postgres:5432/choyxona_cloud"
+                  ports:
+                    - name: cloud-api-3000
+                      containerPort: 3000

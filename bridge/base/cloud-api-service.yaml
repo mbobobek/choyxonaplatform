@@ -1,0 +1,23 @@
+# check if there is at least one published port
+
+#! cloud-api-service.yaml
+# Generated code, do not edit
+apiVersion: v1
+kind: Service
+metadata:
+    name: cloud-api-published
+    namespace: choyxona-platform
+    labels:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: cloud-api
+spec:
+    selector:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: cloud-api
+    ports:
+        - name: cloud-api-3000
+          port: 3000
+          protocol: TCP
+          targetPort: cloud-api-3000
+
+# check if there is at least one published port

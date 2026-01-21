@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Node Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    button { margin: 4px 0; }
+    #log { border: 1px solid #ccc; padding: 8px; height: 200px; overflow: auto; white-space: pre-wrap; }
+    .section { margin-bottom: 12px; }
+    label { display: block; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Local Node Test</h1>
+  <div class="section">
+    <label>Table ID: <input id="tableId" value="T1" /></label>
+    <label>Token: <input id="tableToken" value="token-111" /></label>
+    <button id="joinTable">Join as TABLE</button>
+    <button id="callWaiter" disabled>Call waiter</button>
+    <button id="sendOrder" disabled>Send test order</button>
+  </div>
+  <div class="section">
+    <label>Staff ID: <input id="staffId" value="S1" /></label>
+    <label>PIN: <input id="staffPin" value="1111" /></label>
+    <button id="joinStaff">Join as STAFF</button>
+  </div>
+  <div class="section">
+    <button id="ping">Ping</button>
+  </div>
+  <div class="section">
+    <strong>Logs</strong>
+    <div id="log"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const logEl = document.getElementById('log');
+    const log = (msg) => {
+      const time = new Date().toISOString();
+      logEl.textContent += `[${time}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    const tableIdInput = document.getElementById('tableId');
+    const staffIdInput = document.getElementById('staffId');
+    const staffPinInput = document.getElementById('staffPin');
+    const tableTokenInput = document.getElementById('tableToken');
+    const joinTableBtn = document.getElementById('joinTable');
+    const joinStaffBtn = document.getElementById('joinStaff');
+    const callWaiterBtn = document.getElementById('callWaiter');
+    const pingBtn = document.getElementById('ping');
+    const sendOrderBtn = document.getElementById('sendOrder');
+
+    const tableSocket = io('/table');
+    const staffSocket = io('/staff');
+
+    tableSocket.on('connect', () => log(`TABLE connected ${tableSocket.id}`));
+    staffSocket.on('connect', () => log(`STAFF connected ${staffSocket.id}`));
+
+    tableSocket.on('table:joined', (payload) => {
+      log(`table:joined ${JSON.stringify(payload)}`);
+      callWaiterBtn.disabled = false;
+    });
+    staffSocket.on('staff:joined', (payload) => log(`staff:joined ${JSON.stringify(payload)}`));
+    staffSocket.on('table:online', (payload) => log(`table:online ${JSON.stringify(payload)}`));
+    staffSocket.on('table:offline', (payload) => log(`table:offline ${JSON.stringify(payload)}`));
+    staffSocket.on('staff:online', (payload) => log(`staff:online ${JSON.stringify(payload)}`));
+    staffSocket.on('presence:update', (payload) => log(`presence:update ${JSON.stringify(payload)}`));
+    staffSocket.on('call:waiter', (payload) => log(`call:waiter ${JSON.stringify(payload)}`));
+    tableSocket.on('auth:error', (payload) => log(`TABLE auth:error ${JSON.stringify(payload)}`));
+    staffSocket.on('auth:error', (payload) => log(`STAFF auth:error ${JSON.stringify(payload)}`));
+    tableSocket.on('order:ack', (payload) => {
+      log(`order:ack ${JSON.stringify(payload)}`);
+      lastOrderId = payload.orderId;
+    });
+    tableSocket.on('order:updated', (payload) => {
+      log(`order:updated TABLE ${JSON.stringify(payload)}`);
+      lastOrderId = payload.orderId;
+    });
+    staffSocket.on('order:new', (payload) => {
+      log(`order:new ${JSON.stringify(payload)}`);
+      lastOrderId = payload.orderId;
+    });
+    staffSocket.on('order:updated', (payload) => {
+      log(`order:updated STAFF ${JSON.stringify(payload)}`);
+      lastOrderId = payload.orderId;
+    });
+
+    tableSocket.on('call:ack', (payload) => log(`call:ack ${JSON.stringify(payload)}`));
+
+    tableSocket.on('pong', () => log('TABLE pong'));
+    staffSocket.on('pong', () => log('STAFF pong'));
+
+    joinTableBtn.onclick = () => {
+      const tableId = tableIdInput.value.trim();
+      const token = tableTokenInput.value.trim();
+      tableSocket.emit('table:join', { tableId, token });
+      sendOrderBtn.disabled = false;
+    };
+
+    joinStaffBtn.onclick = () => {
+      const staffId = staffIdInput.value.trim();
+      const pin = staffPinInput.value.trim();
+      staffSocket.emit('staff:join', { staffId, pin });
+    };
+
+    callWaiterBtn.onclick = () => {
+      const tableId = tableIdInput.value.trim();
+      tableSocket.emit('call:waiter', { tableId });
+    };
+
+    pingBtn.onclick = () => {
+      tableSocket.emit('ping');
+      staffSocket.emit('ping');
+    };
+
+    sendOrderBtn.onclick = () => {
+      const tableId = tableIdInput.value.trim();
+      const items = [
+        { name: 'Green tea', qty: 1 },
+        { name: 'Lepeshka', qty: 2 }
+      ];
+      tableSocket.emit('order:create', { tableId, items });
+    };
+
+    let lastOrderId = '';
+
+    const acceptBtn = document.createElement('button');
+    acceptBtn.textContent = 'Accept order';
+    acceptBtn.onclick = () => {
+      if (!lastOrderId) {
+        log('No orderId yet');
+        return;
+      }
+      staffSocket.emit('order:accept', { orderId: lastOrderId });
+    };
+
+    const completeBtn = document.createElement('button');
+    completeBtn.textContent = 'Complete order';
+    completeBtn.onclick = () => {
+      if (!lastOrderId) {
+        log('No orderId yet');
+        return;
+      }
+      staffSocket.emit('order:complete', { orderId: lastOrderId });
+    };
+
+    document.body.appendChild(acceptBtn);
+    document.body.appendChild(completeBtn);
+  </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: choyxona_cloud
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server --console-address ":9001" /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    entrypoint: >
+      /bin/sh -lc "
+      echo 'Waiting for MinIO (mc alias set)...';
+      for i in $(seq 1 120); do
+        mc alias set local http://minio:9000 \"$MINIO_ROOT_USER\" \"$MINIO_ROOT_PASSWORD\" >/dev/null 2>&1 && break;
+        sleep 1;
+      done;
+
+      echo 'Checking MinIO is reachable (mc ls)...';
+      for i in $(seq 1 120); do
+        mc ls local >/dev/null 2>&1 && break;
+        sleep 1;
+      done;
+
+      echo 'Ensuring bucket exists...';
+      mc mb --ignore-existing local/choyxona-assets;
+
+      echo 'Setting anonymous download...';
+      mc anonymous set download local/choyxona-assets;
+
+      echo 'MinIO init done.';
+      exit 0;
+      "
+
+  cloud-api:
+    build:
+      context: .
+      dockerfile: apps/cloud-api/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/choyxona_cloud
+      CLOUD_JWT_SECRET: cloud-secret
+      ADMIN_BYPASS: "true"
+
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: us-east-1
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      S3_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      S3_BUCKET: choyxona-assets
+      S3_PUBLIC_BASE_URL: http://localhost:9000
+      S3_FORCE_PATH_STYLE: "true"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - minio
+      - minio-init
+
+volumes:
+  postgres_data:
+  minio_data:

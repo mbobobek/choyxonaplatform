@@ -1,0 +1,233 @@
+{
+  "app": {
+    "brand": "Choyxona Admin",
+    "subtitle": "Boshqaruv paneli",
+    "adminPanelTitle": "Admin panel"
+  },
+  "nav": {
+    "overview": "Umumiy ko'rinish",
+    "dashboard": "Dashboard",
+    "orders": "Buyurtmalar",
+    "customers": "Mijozlar",
+    "diagnostics": "Diagnostika",
+    "settings": "Sozlamalar"
+  },
+  "topbar": {
+    "defaultTitle": "Boshqaruv",
+    "menuLabel": "Menyu"
+  },
+  "modal": {
+    "confirm": "Tasdiqlash",
+    "cancel": "Bekor qilish",
+    "close": "Yopish",
+    "ariaLabel": "Dialog oynasi"
+  },
+  "sidebar": {
+    "close": "Yopish"
+  },
+  "emptyState": {
+    "title": "Ma'lumot topilmadi",
+    "description": "Hozircha bu bo'limda ma'lumot yo'q."
+  },
+  "orders": {
+    "publicNo": "Buyurtma #",
+    "searchLabel": "Qidirish",
+    "searchPlaceholder": "Qidirish...",
+    "filters": {
+      "label": "Status",
+      "all": "Barchasi"
+    },
+    "table": {
+      "id": "ID",
+      "table": "Stol",
+      "status": "Status",
+      "total": "Summa",
+      "time": "Vaqt",
+      "actions": "Amal"
+    },
+    "status": {
+      "draft": "Qoralama",
+      "placed": "Yangi",
+      "accepted": "Qabul qilindi",
+      "completed": "Yakunlangan",
+      "new": "Yangi",
+      "preparing": "Tayyorlanmoqda",
+      "ready": "Tayyor",
+      "served": "Yakunlangan",
+      "cancelled": "Bekor qilingan",
+      "unknown": "Noma'lum"
+    },
+    "actions": {
+      "view": "Ko'rish",
+      "accept": "Qabul qilish",
+      "complete": "Yakunlash",
+      "cancel": "Bekor qilish",
+      "copyId": "ID nusxa",
+      "error": "Amal bajarilmadi",
+      "retry": "Qayta urinish"
+    },
+    "sumSuffix": "so'm",
+    "empty": {
+      "title": "Buyurtmalar topilmadi",
+      "description": "Hozircha buyurtmalar ro'yxati bo'sh."
+    },
+    "error": {
+      "title": "Xatolik yuz berdi",
+      "message": "Buyurtmalarni yuklab bo'lmadi.",
+      "unauthorized": "401: Ruxsat yo‘q. .env.local ga VITE_ADMIN_TOKEN kiriting yoki admin login qo‘shish kerak.",
+      "tenantRequired": "Tenant kerak. .env.local ga VITE_TENANT_CODE kiriting."
+    }
+  },
+  "diagnostics": {
+    "cards": {
+      "db": "DB holati"
+    },
+    "counts": {
+      "tenants": "Tenantlar",
+      "venues": "Venue'lar",
+      "rooms": "Xonalar",
+      "nodes": "Nodlar",
+      "orderSnapshots": "Buyurtmalar"
+    },
+    "health": {
+      "api": "API holati",
+      "db": "DB holati",
+      "lastSync": "So'nggi sinxron",
+      "activeClients": "Faol mijozlar"
+    },
+    "labels": {
+      "latency": "Kechikish",
+      "connection": "Ulanish holati",
+      "lastSyncHint": "Oxirgi yangilanish vaqti",
+      "clientsHint": "Joriy ulanganlar"
+    },
+    "units": {
+      "ms": "ms",
+      "clients": "mijoz",
+      "seconds": "soniya"
+    },
+    "server": {
+      "uptime": "Ish vaqti",
+      "now": "Joriy vaqt"
+    },
+    "status": {
+      "up": "Ishlayapti",
+      "down": "To'xtagan",
+      "connected": "Ulangan",
+      "disconnected": "Ulanmagan"
+    },
+    "error": {
+      "title": "Diagnostika xatosi",
+      "message": "Diagnostika ma'lumotlarini yuklab bo'lmadi.",
+      "unauthorized": "401: Ruxsat yo'q. .env.local ga VITE_ADMIN_TOKEN kiriting yoki admin login qo'shish kerak."
+    },
+    "recentErrors": {
+      "title": "So'nggi xatoliklar",
+      "clear": "Muammo yo'q",
+      "count": "{{count}} ta xatolik",
+      "emptyTitle": "Xatoliklar yo'q",
+      "emptyDescription": "Oxirgi loglarda muammo aniqlanmadi."
+    },
+    "table": {
+      "time": "Vaqt",
+      "source": "Manba",
+      "message": "Xabar",
+      "severity": "Daraja"
+    },
+    "severity": {
+      "low": "Past",
+      "medium": "O'rtacha",
+      "high": "Yuqori",
+      "critical": "Kritik"
+    },
+    "actions": {
+      "refresh": "Yangilash",
+      "copy": "Kopyalash"
+    },
+    "copy": {
+      "success": "Kopyalandi",
+      "error": "Nusxa olishda xatolik"
+    },
+    "sources": {
+      "gateway": "API shlyuzi",
+      "database": "Ma'lumotlar bazasi",
+      "worker": "Fon xizmati",
+      "scheduler": "Rejalashtiruvchi"
+    },
+    "messages": {
+      "timeout": "So'rov vaqti tugadi",
+      "connection": "Ulanish uzildi",
+      "queue": "Navbatda ortiqcha yuklama",
+      "sync": "Sinxronizatsiya muammosi"
+    }
+  },
+  "settings": {
+    "sections": {
+      "tenant": "Tenant",
+      "venues": "Venue'lar",
+      "rooms": "Xonalar",
+      "nodes": "Nodlar"
+    },
+    "labels": {
+      "id": "ID",
+      "venue": "Venue"
+    },
+    "error": {
+      "title": "Sozlamalar xatosi",
+      "message": "Sozlamalarni yuklab bo'lmadi.",
+      "unauthorized": "401: Ruxsat yo'q. .env.local ga VITE_ADMIN_TOKEN kiriting yoki admin login qo'shish kerak.",
+      "tenantRequired": "Tenant kerak. .env.local ga VITE_TENANT_CODE kiriting."
+    }
+  },
+  "sample": {
+    "title": "Tarjima namuna",
+    "description": "Bu komponent yangi matnlar uchun t() dan foydalanishni ko'rsatadi.",
+    "action": "Namuna tugmasi"
+  },
+  "uiTest": {
+    "button": "Sinov tugmasi",
+    "badge": "UI tayyor"
+  },
+  "pages": {
+    "dashboard": {
+      "title": "Dashboard",
+      "heading": "Dashboard",
+      "description": "Asosiy ko'rinish uchun vaqtinchalik joy."
+    },
+    "orders": {
+      "title": "Buyurtmalar",
+      "heading": "Buyurtmalar",
+      "description": "Buyurtmalar bo'limi uchun vaqtinchalik joy."
+    },
+    "diagnostics": {
+      "title": "Diagnostika",
+      "heading": "Diagnostika",
+      "description": "Tizim holati uchun vaqtinchalik joy."
+    },
+    "settings": {
+      "title": "Sozlamalar",
+      "heading": "Sozlamalar",
+      "description": "Sozlamalar bo'limi uchun vaqtinchalik joy."
+    }
+  },
+  "dashboard": {
+    "kpi": {
+      "activeOrders": "Faol buyurtmalar",
+      "todayCompleted": "Bugun yakunlangan",
+      "todayRevenue": "Bugungi tushum"
+    },
+    "recent": {
+      "title": "So'nggi buyurtmalar",
+      "emptyTitle": "Buyurtmalar yo'q",
+      "emptyDescription": "Hozircha buyurtmalar topilmadi."
+    },
+    "actions": {
+      "refresh": "Yangilash"
+    },
+    "error": {
+      "title": "Dashboard xatosi",
+      "message": "Dashboard ma'lumotlarini yuklab bo'lmadi.",
+      "unauthorized": "401: Ruxsat yo'q. .env.local ga VITE_ADMIN_TOKEN kiriting yoki admin login qo'shish kerak."
+    }
+  }
+}

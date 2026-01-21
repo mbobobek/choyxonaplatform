@@ -1,0 +1,21 @@
+#! local-node-service.yaml
+# Generated code, do not edit
+apiVersion: v1
+kind: Service
+metadata:
+    name: local-node-published
+    namespace: choyxona-platform
+    labels:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: local-node
+spec:
+    selector:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: local-node
+    ports:
+        - name: local-node-4000
+          port: 4000
+          protocol: TCP
+          targetPort: local-node-4000
+
+# check if there is at least one published port

@@ -1,0 +1,13 @@
+# check if there is at least one published port
+
+#! cloud-api-service.yaml
+# Generated code, do not edit
+apiVersion: v1
+kind: Service
+metadata:
+    name: cloud-api-published
+    namespace: choyxona-platform
+spec:
+    type: LoadBalancer
+
+# check if there is at least one published port

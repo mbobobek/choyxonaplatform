@@ -1,0 +1,348 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  DRAFT
+  PLACED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum OrderEventType {
+  ORDER_CREATED
+  ITEM_ADDED
+  ITEM_UPDATED
+  STATUS_CHANGED
+  NOTE_ADDED
+  ORDER_CANCELLED
+}
+
+enum OrderActorType {
+  admin
+  staff
+  table
+  system
+}
+
+enum RoomSessionStatus {
+  ACTIVE
+  CLOSED
+  EXPIRED
+}
+
+enum RoomSessionEventType {
+  ROOM_ENTER
+  ROOM_FULL
+  ROOM_LEAVE
+  SESSION_REFRESH
+  ORDER_CREATE
+}
+
+enum EmployeeSalaryType {
+  MONTHLY
+  HOURLY
+  SHIFT
+  MIXED
+}
+
+model Tenant {
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String
+  code           String?         @unique
+  createdAt      DateTime        @default(now())
+  venues         Venue[]
+  orders         Order[]
+  orderEvents    OrderEvent[]
+  orderCounters  OrderCounter[]
+  orderSnapshots OrderSnapshot[]
+  employeeCategories EmployeeCategory[]
+  employees          Employee[]
+}
+
+model Venue {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  name      String
+  createdAt DateTime @default(now())
+
+  tenant         Tenant          @relation(fields: [tenantId], references: [id])
+  orders         Order[]
+  orderEvents    OrderEvent[]
+  orderCounters  OrderCounter[]
+  nodes          Node[]
+  rooms          Room[]
+  menuCategories MenuCategory[]
+  menuItems      MenuItem[]
+  orderSnapshots OrderSnapshot[]
+  employeeCategories EmployeeCategory[]
+  employees          Employee[]
+
+  @@index([tenantId])
+}
+
+model Node {
+  id         String    @id @default(uuid()) @db.Uuid
+  venueId    String    @db.Uuid
+  name       String
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  venue          Venue           @relation(fields: [venueId], references: [id])
+  orderSnapshots OrderSnapshot[]
+
+  @@index([venueId])
+}
+
+model Room {
+  id         String  @id @default(uuid()) @db.Uuid
+  venueId    String  @db.Uuid
+  name       String
+  seatCount  Int     @default(1)
+  publicCode String? @unique @db.VarChar(16)
+  createdAt  DateTime @default(now())
+
+  venue         Venue             @relation(fields: [venueId], references: [id])
+  orders        Order[]
+  orderSnapshots OrderSnapshot[]
+  sessions      RoomSession[]
+  sessionEvents RoomSessionEvent[]
+
+  @@index([venueId])
+}
+
+model MenuCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  venueId   String   @db.Uuid
+  name      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  venue Venue     @relation(fields: [venueId], references: [id])
+  items MenuItem[]
+
+  @@index([venueId])
+  @@unique([venueId, name])
+}
+
+model MenuItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  venueId     String   @db.Uuid
+  categoryId  String   @db.Uuid
+  name        String
+  imageKey    String?
+  imageUrl    String?
+  imageUpdatedAt DateTime?
+  description String?
+  price       Int?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  venue    Venue        @relation(fields: [venueId], references: [id])
+  category MenuCategory @relation(fields: [categoryId], references: [id])
+
+  @@index([venueId])
+  @@index([categoryId])
+}
+
+model EmployeeCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  venueId   String   @db.Uuid
+  name      String
+  isSystem  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  venue     Venue     @relation(fields: [venueId], references: [id])
+  employees Employee[]
+
+  @@index([tenantId])
+  @@index([venueId])
+  @@unique([tenantId, venueId, name])
+}
+
+model Employee {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @db.Uuid
+  venueId       String   @db.Uuid
+  categoryId    String   @db.Uuid
+  fullName      String
+  phone         String
+  positionTitle String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  venue         Venue            @relation(fields: [venueId], references: [id])
+  category      EmployeeCategory @relation(fields: [categoryId], references: [id])
+  compensation  EmployeeCompensation?
+
+  @@index([tenantId])
+  @@index([venueId])
+  @@index([categoryId])
+  @@unique([tenantId, phone])
+}
+
+model EmployeeCompensation {
+  id         String               @id @default(uuid()) @db.Uuid
+  employeeId String               @unique @db.Uuid
+  salaryType EmployeeSalaryType
+  baseAmount Int
+  note       String?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  employee   Employee @relation(fields: [employeeId], references: [id])
+}
+
+model RoomSession {
+  id         String           @id @default(uuid()) @db.Uuid
+  roomId     String           @db.Uuid
+  deviceId   String?
+  tokenId    String           @unique
+  status     RoomSessionStatus
+  createdAt  DateTime         @default(now())
+  lastSeenAt DateTime         @default(now())
+  expiresAt  DateTime
+
+  room    Room               @relation(fields: [roomId], references: [id])
+  events  RoomSessionEvent[]
+
+  @@index([roomId, status])
+  @@index([expiresAt])
+}
+
+model RoomSessionEvent {
+  id        String               @id @default(uuid()) @db.Uuid
+  roomId    String               @db.Uuid
+  sessionId String?              @db.Uuid
+  type      RoomSessionEventType
+  deviceId  String?
+  ip        String?
+  createdAt DateTime             @default(now())
+  meta      Json?
+
+  room    Room         @relation(fields: [roomId], references: [id])
+  session RoomSession? @relation(fields: [sessionId], references: [id])
+
+  @@index([roomId])
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+model Order {
+  id          String      @id @default(uuid()) @db.Uuid
+  tenantId    String      @db.Uuid
+  venueId     String      @db.Uuid
+  roomId      String?     @db.Uuid
+  publicNo    String?
+  status      OrderStatus
+  totalAmount Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  venue  Venue  @relation(fields: [venueId], references: [id])
+  room   Room?  @relation(fields: [roomId], references: [id])
+
+  items  OrderItem[]
+  events OrderEvent[]
+  snapshot OrderSnapshot?
+
+  @@index([tenantId])
+  @@index([venueId])
+  @@index([status])
+  @@unique([tenantId, venueId, publicNo])
+}
+
+model OrderItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @db.Uuid
+  name      String
+  qty       Int
+  unitPrice Int
+  lineTotal Int
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id        String         @id @default(uuid()) @db.Uuid
+  orderId   String         @db.Uuid
+  tenantId  String         @db.Uuid
+  venueId   String         @db.Uuid
+  type      OrderEventType
+  actorType OrderActorType
+  actorId   String?
+  payload   Json
+  createdAt DateTime       @default(now())
+
+  order  Order  @relation(fields: [orderId], references: [id])
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  venue  Venue  @relation(fields: [venueId], references: [id])
+
+  @@index([orderId])
+  @@index([tenantId])
+  @@index([venueId])
+  @@index([createdAt])
+}
+
+model OrderCounter {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  venueId   String   @db.Uuid
+  dayKey    String
+  next      Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  venue  Venue  @relation(fields: [venueId], references: [id])
+
+  @@unique([tenantId, venueId, dayKey])
+  @@index([tenantId])
+  @@index([venueId])
+}
+
+model OrderSnapshot {
+  id          String      @id @default(uuid()) @db.Uuid
+  orderId     String?     @unique @db.Uuid
+  publicNo    String?
+  tenantId    String      @db.Uuid
+  venueId     String      @db.Uuid
+  nodeId      String?     @db.Uuid
+  roomId      String?     @db.Uuid
+  roomName    String?
+  venueName   String?
+  status      OrderStatus?
+  items       Json
+  totalPrice  Int
+  completedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  venue  Venue  @relation(fields: [venueId], references: [id])
+  node   Node?  @relation(fields: [nodeId], references: [id])
+  room   Room?  @relation(fields: [roomId], references: [id])
+  order  Order? @relation(fields: [orderId], references: [id])
+
+  @@index([tenantId])
+  @@index([venueId])
+  @@index([completedAt])
+  @@unique([tenantId, venueId, publicNo])
+  @@map("OrderSnapshot")
+}

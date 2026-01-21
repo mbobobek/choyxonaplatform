@@ -1,0 +1,8 @@
+#! 0-choyxona-platform-namespace.yaml
+# Generated code, do not edit
+apiVersion: v1
+kind: Namespace
+metadata:
+    name: choyxona-platform
+    labels:
+        com.docker.compose.project: choyxona_platform

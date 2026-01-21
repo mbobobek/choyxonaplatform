@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Table</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    #log { border: 1px solid #ccc; padding: 8px; height: 200px; overflow: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Table</h1>
+  <div id="info"></div>
+  <button id="sendOrder" disabled>Send order</button>
+  <div>
+    <strong>Logs</strong>
+    <div id="log"></div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const tableId = params.get('tableId') || '';
+    const token = params.get('token') || '';
+    const info = document.getElementById('info');
+    const logEl = document.getElementById('log');
+    const sendOrderBtn = document.getElementById('sendOrder');
+    const log = (msg) => {
+      const time = new Date().toISOString();
+      logEl.textContent += `[${time}] ${msg}\n`;
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    info.textContent = `tableId=${tableId} token=${token}`;
+
+    const socket = io('/table');
+
+    socket.on('connect', () => {
+      log(`connected ${socket.id}`);
+      socket.emit('table:join', { tableId, token });
+    });
+
+    socket.on('table:joined', (payload) => {
+      log(`table:joined ${JSON.stringify(payload)}`);
+      sendOrderBtn.disabled = false;
+    });
+
+    socket.on('auth:error', (payload) => log(`auth:error ${JSON.stringify(payload)}`));
+    socket.on('order:ack', (payload) => log(`order:ack ${JSON.stringify(payload)}`));
+    socket.on('order:updated', (payload) => log(`order:updated ${JSON.stringify(payload)}`));
+    socket.on('call:ack', (payload) => log(`call:ack ${JSON.stringify(payload)}`));
+    socket.on('call:waiter', (payload) => log(`call:waiter ${JSON.stringify(payload)}`));
+    socket.on('pong', () => log('pong'));
+
+    sendOrderBtn.onclick = () => {
+      const items = [
+        { name: 'Green tea', qty: 1 },
+        { name: 'Lepeshka', qty: 2 }
+      ];
+      socket.emit('order:create', { tableId, items });
+    };
+  </script>
+</body>
+</html>

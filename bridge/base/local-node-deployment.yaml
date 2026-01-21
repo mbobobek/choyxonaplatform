@@ -1,0 +1,42 @@
+#! local-node-deployment.yaml
+# Generated code, do not edit
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: local-node
+    namespace: choyxona-platform
+    labels:
+        com.docker.compose.project: choyxona_platform
+        com.docker.compose.service: local-node
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            com.docker.compose.project: choyxona_platform
+            com.docker.compose.service: local-node
+    strategy:
+        type: Recreate
+    template:
+        metadata:
+            labels:
+                com.docker.compose.project: choyxona_platform
+                com.docker.compose.service: local-node
+                com.docker.compose.network.default: "true"
+        spec:
+            restartPolicy: unless-stopped
+            containers:
+                - name: local-node
+                  image: choyxona_platform-local-node
+                  imagePullPolicy: IfNotPresent
+                  env:
+                    - name: CLOUD_API_URL
+                      value: "http://cloud-api:3000"
+                    - name: NODE_ID
+                      value: "node-1"
+                    - name: TENANT_ID
+                      value: "t1"
+                    - name: VENUE_ID
+                      value: "v1"
+                  ports:
+                    - name: local-node-4000
+                      containerPort: 4000
