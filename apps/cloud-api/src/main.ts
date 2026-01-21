@@ -17,7 +17,7 @@ import {
   uploadObjectToS3,
 } from './lib/s3.js';
 import rateLimitPlugin from './plugins/rateLimit.js';
-
+import { registerAdminEmployeeRoutes } from './routes/admin/employees.js';
 // Cloud API is internet-facing and not real-time.
 // It will store canonical copies for reporting/audit.
 // Local-node remains the source of truth on LAN and for live operations.
@@ -2581,13 +2581,15 @@ app.post('/admin/menu/items', { config: { rateLimit: { max: 20, timeWindow: '1 m
 app.patch('/admin/menu/items/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, updateMenuItemHandler);
 app.delete('/admin/menu/items/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, deleteMenuItemHandler);
 
-app.get('/admin/employee-categories', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, listEmployeeCategoriesHandler);
-app.post('/admin/employee-categories', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, createEmployeeCategoryHandler);
-app.get('/admin/employees/stats', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, getEmployeeStatsHandler);
-app.get('/admin/employees', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, listEmployeesHandler);
-app.post('/admin/employees', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, createEmployeeHandler);
-app.patch('/admin/employees/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, updateEmployeeHandler);
-app.delete('/admin/employees/:id', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, deleteEmployeeHandler);
+registerAdminEmployeeRoutes(app, {
+  listEmployeeCategoriesHandler,
+  createEmployeeCategoryHandler,
+  getEmployeeStatsHandler,
+  listEmployeesHandler,
+  createEmployeeHandler,
+  updateEmployeeHandler,
+  deleteEmployeeHandler,
+});
 
 app.post('/admin/uploads', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, uploadMenuImageHandler);
 
