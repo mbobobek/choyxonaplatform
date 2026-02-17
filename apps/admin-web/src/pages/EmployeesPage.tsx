@@ -6,7 +6,6 @@ import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import EmptyState from '../components/ui/EmptyState';
 import Input from '../components/ui/Input';
-import Modal from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
 import Skeleton from '../components/ui/Skeleton';
 import { Table, TBody, TD, TH, THead, TR } from '../components/ui/Table';
@@ -17,6 +16,7 @@ import { listEmployeeCategories } from '../api/employeeCategories';
 import type { EmployeeCategory } from '../api/employeeCategories';
 import { getEmployeeStats } from '../api/employeeStats';
 import type { EmployeeStats } from '../api/employeeStats';
+import EmployeeEditModal from '../features/employees/EmployeeEditModal';
 import { buildScopeQuery, getScope } from '../features/rooms/scope';
 
 const EmployeesPage = () => {
@@ -531,87 +531,41 @@ const EmployeesPage = () => {
           </div>
         </Card>
 
-        <Modal
+        <EmployeeEditModal
           open={Boolean(editTarget)}
-          title="Xodimni tahrirlash"
+          isSavingEdit={isSavingEdit}
+          editName={editName}
+          editPhone={editPhone}
+          editCategoryId={editCategoryId}
+          editPositionTitle={editPositionTitle}
+          editIsActive={editIsActive}
+          isLoadingCategories={isLoadingCategories}
+          categories={categories}
+          showEditNameError={showEditNameError}
+          editNameError={editNameError}
+          editPhoneError={editPhoneError}
+          showEditPhoneError={showEditPhoneError}
+          editPhoneValidationError={editPhoneValidationError}
+          editCategoryError={editCategoryError}
           onClose={() => {
             if (!isSavingEdit) {
               setEditTarget(null);
             }
           }}
           onConfirm={handleEditSave}
-          confirmLabel="Saqlash"
-          cancelLabel="Bekor qilish"
-          confirmLoading={isSavingEdit}
-        >
-          <Input
-            label="Ism va familiya"
-            placeholder="Masalan: Ali Valiyev"
-            value={editName}
-            onChange={(event) => setEditName(event.target.value)}
-            onBlur={() => setEditNameTouched(true)}
-            errorText={showEditNameError ? editNameError ?? undefined : undefined}
-          />
-          <Input
-            label="Telefon"
-            placeholder="+998 90 123 45 67"
-            value={editPhone}
-            onChange={(event) => {
-              setEditPhone(event.target.value);
-              if (editPhoneError) {
-                setEditPhoneError(null);
-              }
-            }}
-            onBlur={() => setEditPhoneTouched(true)}
-            errorText={
-              editPhoneError ??
-              (showEditPhoneError ? editPhoneValidationError ?? undefined : undefined)
+          onEditNameChange={(value) => setEditName(value)}
+          onEditNameBlur={() => setEditNameTouched(true)}
+          onEditPhoneChange={(value) => {
+            setEditPhone(value);
+            if (editPhoneError) {
+              setEditPhoneError(null);
             }
-          />
-          <div className="ui-field">
-            <label className="ui-label" htmlFor="edit-employee-category">
-              Kategoriya
-            </label>
-            <select
-              id="edit-employee-category"
-              className="ui-input"
-              value={editCategoryId}
-              onChange={(event) => setEditCategoryId(event.target.value)}
-              disabled={isLoadingCategories || categories.length === 0}
-            >
-              <option value="">
-                {isLoadingCategories ? 'Yuklanmoqda...' : 'Tanlang'}
-              </option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-            {editCategoryError && <div className="ui-error">{editCategoryError}</div>}
-          </div>
-          <Input
-            label="Vazifa"
-            placeholder="Masalan: Oshpaz"
-            value={editPositionTitle}
-            onChange={(event) => setEditPositionTitle(event.target.value)}
-          />
-          <div className="ui-field">
-            <label className="ui-label" htmlFor="edit-employee-status">
-              Holat
-            </label>
-            <select
-              id="edit-employee-status"
-              className="ui-input"
-              value={editIsActive ? 'active' : 'inactive'}
-              onChange={(event) => setEditIsActive(event.target.value === 'active')}
-            >
-              <option value="active">Aktiv</option>
-              <option value="inactive">Noaktiv</option>
-            </select>
-          </div>
-          {/* TODO(employees): permissions and analytics fields will be added later. */}
-        </Modal>
+          }}
+          onEditPhoneBlur={() => setEditPhoneTouched(true)}
+          onEditCategoryIdChange={(value) => setEditCategoryId(value)}
+          onEditPositionTitleChange={(value) => setEditPositionTitle(value)}
+          onEditIsActiveChange={(isActive) => setEditIsActive(isActive)}
+        />
       </div>
     </AdminLayout>
   );
