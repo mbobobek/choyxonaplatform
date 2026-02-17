@@ -2,7 +2,7 @@ import React from 'react';
 import { cx } from './utils';
 
 export interface CardProps extends React.HTMLAttributes<HTMLElement> {
-  as?: keyof JSX.IntrinsicElements;
+  as?: Exclude<React.ElementType, number>;
 }
 
 const Card: React.FC<CardProps> = ({
