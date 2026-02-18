@@ -1,0 +1,195 @@
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-choyxona_cloud}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - private
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-choyxona_cloud}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server --console-address ":9001" /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    volumes:
+      - minio_data:/data
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  minio-init:
+    image: minio/mc:latest
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      S3_BUCKET: ${S3_BUCKET:-choyxona-assets}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
+      MINIO_ANON_DOWNLOAD: ${MINIO_ANON_DOWNLOAD:-true}
+    networks:
+      - private
+    entrypoint:
+      - /bin/sh
+      - -lc
+      - |
+        set -e
+        echo "Waiting for MinIO..."
+        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+          sleep 1
+        done
+        until mc ls local >/dev/null 2>&1; do
+          sleep 1
+        done
+        echo "Ensuring bucket exists..."
+        mc mb --ignore-existing "local/$${S3_BUCKET}"
+
+        if [ "$${MINIO_ANON_DOWNLOAD}" = "true" ] || [ -n "$${S3_PUBLIC_BASE_URL}" ]; then
+          echo "Setting bucket to anonymous download..."
+          mc anonymous set download "local/$${S3_BUCKET}"
+        else
+          echo "Leaving bucket private..."
+          mc anonymous set none "local/$${S3_BUCKET}" || true
+        fi
+
+  cloud-api:
+    build:
+      context: .
+      dockerfile: apps/cloud-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/choyxona_cloud}
+      CLOUD_JWT_SECRET: ${CLOUD_JWT_SECRET:-replace-me}
+      ADMIN_BYPASS: ${ADMIN_BYPASS:-false}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin123}
+      S3_BUCKET: ${S3_BUCKET:-choyxona-assets}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-https://s3.localhost}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      ROOM_SESSION_MAX: ${ROOM_SESSION_MAX:-2}
+      ROOM_SESSION_TTL_MINUTES: ${ROOM_SESSION_TTL_MINUTES:-30}
+      MAX_UPLOAD_SIZE_BYTES: ${MAX_UPLOAD_SIZE_BYTES:-10485760}
+    command:
+      - /bin/sh
+      - -lc
+      - |
+        pnpm --filter cloud-api prisma:migrate:deploy
+        exec node apps/cloud-api/dist/main.js
+    networks:
+      - private
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: apps/admin-web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_ADMIN_TOKEN: ${VITE_ADMIN_TOKEN:-}
+        VITE_TENANT_CODE: ${VITE_TENANT_CODE:-}
+        VITE_TENANT_ID: ${VITE_TENANT_ID:-}
+        VITE_VENUE_ID: ${VITE_VENUE_ID:-}
+        VITE_CUSTOMER_URL: ${VITE_CUSTOMER_URL:-}
+        VITE_ASSETS_BASE_URL: ${VITE_ASSETS_BASE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      cloud-api:
+        condition: service_healthy
+    networks:
+      - private
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    depends_on:
+      admin-web:
+        condition: service_healthy
+      cloud-api:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-admin.localhost}
+      API_DOMAIN: ${API_DOMAIN:-api.localhost}
+      S3_DOMAIN: ${S3_DOMAIN:-}
+      ASSETS_DOMAIN: ${ASSETS_DOMAIN:-s3.localhost}
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL:-ops@example.com}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export S3_DOMAIN="$${S3_DOMAIN:-$${ASSETS_DOMAIN:-s3.localhost}}"
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - private
+      - public
+
+volumes:
+  postgres_data:
+  minio_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  private:
+    internal: true
+  public:

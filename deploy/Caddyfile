@@ -1,0 +1,30 @@
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+
+	@admin_api path /health /admin /admin/* /sync /sync/* /customer /customer/* /socket.io/* /uploads/*
+	reverse_proxy @admin_api cloud-api:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	reverse_proxy admin-web:8080
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy cloud-api:3000
+}
+
+{$S3_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy minio:9000
+}
