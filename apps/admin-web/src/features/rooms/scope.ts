@@ -1,3 +1,5 @@
+import { getTenantId, setTenantId } from '../../lib/auth';
+
 export type Scope = {
   tenantCode?: string;
   tenantId?: string;
@@ -14,8 +16,15 @@ export const getScope = (): Scope => {
   const tenantCode =
     normalizeValue(params.get('tenantCode')) ??
     normalizeValue(import.meta.env.VITE_TENANT_CODE);
+  let urlTenantId = normalizeValue(params.get('tenantId'));
+  if (urlTenantId) {
+    setTenantId(urlTenantId);
+  } else {
+    urlTenantId = normalizeValue(getTenantId());
+  }
+
   const tenantId =
-    normalizeValue(params.get('tenantId')) ??
+    urlTenantId ??
     normalizeValue(import.meta.env.VITE_TENANT_ID);
   const venueId =
     normalizeValue(params.get('venueId')) ??
